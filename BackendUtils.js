@@ -11,10 +11,13 @@ const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 
+const OWN_URL = (process.env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
+
 function getSharedData() {
   try {
     const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'shared.json'), 'utf8'));
     PassUtils.prepareShared(data);
+    if (OWN_URL) data.BackendUrl = OWN_URL;
     return data;
   } catch (e) {
     return SharedData;
@@ -25,6 +28,31 @@ const SharedUtils = require("./SharedUtils.js");
 const SharedData = require("./shared.json");
 const PassUtils = require('./BattlePassUtils');
 PassUtils.prepareShared(SharedData);
+if (OWN_URL) SharedData.BackendUrl = OWN_URL;
+
+async function unlockAllCosmetics(user) {
+  if (String(process.env.UNLOCK_ALL).toLowerCase() === "false") return user;
+  try {
+    const ids = (list, key) => (Array.isArray(list) ? list : []).map(x => x && x[key]).filter(Boolean);
+    const want = {
+      skins: ids(SharedData.Skins_v4, "SkinID"),
+      emotes: ids(SharedData.Emotes_v2, "ID"),
+      animations: ids(SharedData.Animations_v2, "ID"),
+      footsteps: ids(SharedData.Footsteps_v2, "ID")
+    };
+    const updates = {};
+    for (const [field, list] of Object.entries(want)) {
+      const have = new Set(Array.isArray(user[field]) ? user[field] : []);
+      const missing = list.filter(id => !have.has(id));
+      if (missing.length) updates[field] = [...have, ...missing];
+    }
+    if (Object.keys(updates).length === 0) return user;
+    return await UserModel.update(user.stumbleId, updates);
+  } catch (err) {
+    console.error("unlockAllCosmetics error:", err);
+    return user;
+  }
+}
 
 async function syncBattlePass(user) {
   const battlePass = PassUtils.stateFor(user, PassUtils.prepareShared(SharedData));
@@ -634,7 +662,7 @@ class UserModel {
     const authHeader = req.headers.authorization;
     req.user = null;
 
-    if (req.path == "/user/login" || req.path == "/user/config" || req.path == "/photon/get") {
+    if (req.path == "/user/login" || req.path == "/user/config" || req.path == "/photon/get" || req.path == "/photon/auth") {
       return next();
     }
    
@@ -730,34 +758,42 @@ async function generatePhotonJwt(user) {
 
 
 
-async function VerifyPhoton(req, res, user) {
+async function VerifyPhoton(req, res) {
   try {
-    const tokenFromHeader = req.headers.authorization;
-    if (!tokenFromHeader) {
-      return res.json({ ResultCode: -1, Message: "Authorization header missing" });
-    }
+    const q = req.query || {};
+    const b = (req.body && typeof req.body === "object") ? req.body : {};
+    Console.log("Photon", `auth request ${req.method} | query: [${Object.keys(q)}] | body: [${Object.keys(b)}] | authHeader: ${!!req.headers.authorization}`);
 
+    const candidates = [
+      req.headers.authorization, q.token, q.Token, q.jwt, q.Jwt, q.auth, q.password, q.pass,
+      b.token, b.Token, b.jwt, b.Jwt, b.auth, b.password
+    ];
+    let token = candidates.find(x => typeof x === "string" && x.split(".").length === 3);
+    if (!token) {
+      return res.json({ ResultCode: 2, Message: "Token missing" });
+    }
+    token = token.replace(/^Bearer\s+/i, "").trim();
+
+    let decoded;
     try {
-      const secret = process.env.Salt;
-      const decoded = jwt.verify(tokenFromHeader, secret);
-      
-      if (decoded.stumbleId !== user.stumbleId || 
-          decoded.deviceId !== user.deviceId || 
-          decoded.username !== user.username) {
-        return res.json({ ResultCode: -1, Message: "Token validation failed" });
-      }
-
-      return res.json({ ResultCode: 1, UserId: tokenFromHeader });
+      decoded = jwt.verify(token, process.env.Salt);
     } catch (err) {
-      return res.json({ ResultCode: -1, Message: "Invalid token" });
+      Console.log("Photon", "invalid token: " + err.message);
+      return res.json({ ResultCode: 2, Message: "Invalid token" });
     }
+
+    const user = await UserModel.findByStumbleId(decoded.stumbleId);
+    if (!user || user.isBanned) {
+      return res.json({ ResultCode: 2, Message: "User not found or banned" });
+    }
+
+    Console.log("Photon", "auth OK for " + user.username);
+    return res.json({ ResultCode: 1, UserId: user.stumbleId, Nickname: user.username });
   } catch (err) {
-    Console.error("VerifyPhoon", "Error:", err);
-    return res.status(500).json({ ResultCode: -1, Message: "Internal server error" });
+    Console.error("VerifyPhoton", "Error:", err);
+    return res.status(500).json({ ResultCode: 2, Message: "Internal server error" });
   }
 }
-
-
 
 class UserController {
   static loginAttempts = new Map();
@@ -838,6 +874,7 @@ static async login(req, res) {
       }
 
       user = await syncBattlePass(user);
+      user = await unlockAllCosmetics(user);
       const token = CryptoUtils.SessionToken();
       const photonJwt = await generatePhotonJwt(user);
 

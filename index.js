@@ -35,7 +35,7 @@ const PORT = process.env.PORT || 8080;
 app.use(express.json());
 app.use(authenticate);
 
-app.post("/photon/auth", VerifyPhoton);
+app.all("/photon/auth", VerifyPhoton);
 app.get("/onlinecheck", OnlineCheck);
 
 app.get("/matchmaking/filter", MatchmakingController.getMatchmakingFilter);
