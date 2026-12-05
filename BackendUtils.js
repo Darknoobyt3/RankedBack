@@ -357,8 +357,8 @@ database.connect().catch(err => {
 class UserModel {
   static async create(ip, deviceId, platformData = {}) {
   const now = new Date();
-  const userId = Math.floor(Math.random() * 999);
-  const username = 'StumblRanked#<sup>' + userId;
+  const userId = Math.floor(Math.random() * 2000000000) + 1000;
+  const username = 'StumblRanked#<sup>' + (userId % 1000);
   
   let ipCountry = 'US';
   let ipRegion = 'NA';
