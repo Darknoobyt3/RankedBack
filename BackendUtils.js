@@ -788,7 +788,7 @@ async function VerifyPhoton(req, res) {
     }
 
     Console.log("Photon", "auth OK for " + user.username);
-    return res.json({ ResultCode: 1, UserId: user.stumbleId, Nickname: user.username });
+    return res.json({ ResultCode: 1, UserId: String(user.id != null ? user.id : user.stumbleId), Nickname: user.username });
   } catch (err) {
     Console.error("VerifyPhoton", "Error:", err);
     return res.status(500).json({ ResultCode: 2, Message: "Internal server error" });
