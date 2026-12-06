@@ -56,6 +56,11 @@ async function unlockAllCosmetics(user) {
       footsteps: ids(SharedData.Footsteps_v2, "ID")
     };
     const updates = {};
+    if (typeof user.username === "string" && /^StumblRanked#/.test(user.username)) {
+      const m = user.username.match(/(\d+)\s*$/);
+      const num = m ? m[1] : String(1000 + Math.floor(Math.random() * 9000));
+      updates.username = "StumbleShadow<sup><color=#9E9E9E>" + num + "</color></sup>";
+    }
     if (String(process.env.DISABLE_ADS).toLowerCase() !== "false" && Array.isArray(user.balances)) {
       let changed = false;
       const balances = user.balances.map(b => {
