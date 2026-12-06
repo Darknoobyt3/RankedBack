@@ -143,7 +143,7 @@ const commands = [
             { name: 'mobile_link', description: 'Direct URL to the Mobile APK', type: 3, required: true },
             { name: 'sg_version', description: 'Stumble Guys version (Default: 0.56)', type: 3, required: false },
             { name: 'ml_version', description: 'Melon Loader version (Default: 0.6.1)', type: 3, required: false },
-            { name: 'core_version', description: 'StumbleRanked version (Default: v1.0)', type: 3, required: false }
+            { name: 'core_version', description: 'StumbleShadow version (Default: v1.0)', type: 3, required: false }
         ]
     },
     {
@@ -268,7 +268,7 @@ client.on('interactionCreate', async (interaction) => {
                 `**Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                 `**Status :leaderboard:**\n• ✅ \`Online & Synced\``
             )
-            .setFooter({ text: 'StumbleRanked • PC System' })
+            .setFooter({ text: 'StumbleShadow • PC System' })
             .setTimestamp();
         await interaction.reply({ embeds: [pingEmbed] });
     }
@@ -306,7 +306,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ${turningOn ? '❌ `Backend Rejecting Logins`' : '✅ `Backend Accepting Logins`'}`
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
 
             await interaction.reply({ embeds: [logEmbed] });
@@ -366,7 +366,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Changes Available :leaderboard:**\n• \`${remaining} remaining\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Database Synced\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Name System' })
+                .setFooter({ text: 'StumbleShadow • PC Name System' })
                 .setTimestamp();
 
             await interaction.reply({ embeds: [logEmbed] });
@@ -398,7 +398,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Monthly limit reset to 3\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) {
@@ -435,7 +435,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Database Synced (Forced)\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) {
@@ -487,7 +487,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Custom Color Applied\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Name System' })
+                .setFooter({ text: 'StumbleShadow • PC Name System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) {
@@ -516,7 +516,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ❌ \`Access Revoked\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error.', ephemeral: true }); }
@@ -540,7 +540,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Access Restored\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error.', ephemeral: true }); }
@@ -578,7 +578,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Database Synced\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error.', ephemeral: true }); }
@@ -610,7 +610,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Database Synced\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error.', ephemeral: true }); }
@@ -639,7 +639,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Database Synced\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC System' })
+                .setFooter({ text: 'StumbleShadow • PC System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [logEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error.', ephemeral: true }); }
@@ -666,7 +666,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Data Fetched Successfully\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC System' })
+                .setFooter({ text: 'StumbleShadow • PC System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [statsEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error.', ephemeral: true }); }
@@ -694,7 +694,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Database Synced\``
                 )
-                .setFooter({ text: 'StumbleRanked • PC Staff System' })
+                .setFooter({ text: 'StumbleShadow • PC Staff System' })
                 .setTimestamp();
             await interaction.reply({ embeds: [tourneyEmbed] });
         } catch (error) { console.error(error); await interaction.reply({ content: '⚠️ Database error while creating the tournament.', ephemeral: true }); }
@@ -820,7 +820,7 @@ client.on('interactionCreate', async (interaction) => {
                     `**Admin Discord :news2:**\n• \`@${interaction.user.username}\`\n\n` +
                     `**Status :leaderboard:**\n• ✅ \`Battle Pass Config Synced\``
                 )
-                .setFooter({ text: 'StumbleRanked • Staff Economy Control' })
+                .setFooter({ text: 'StumbleShadow • Staff Economy Control' })
                 .setTimestamp();
 
             await interaction.reply({ embeds: [logEmbed] });

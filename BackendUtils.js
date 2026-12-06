@@ -13,12 +13,26 @@ const path = require('path');
 
 const OWN_URL = (process.env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
 
+function applyShadowTweaks(data) {
+  if (!data) return data;
+  if (String(process.env.DISABLE_ADS).toLowerCase() === "false") return data;
+  const ads = data.AdSettings || (data.AdSettings = {});
+  ads.RewardedDisabled = true;
+  ads.UseRewardedAdLimit = true;
+  ads.RewardedCount = 0;
+  ads.AdRankLimit = 2000000000;
+  ads.BannerSettings = { Countries: [], UseBanners: false };
+  ads.InterstitialSettings = { CountrySettings: [], DefaultDisableInterstitials: true, DefaultIntervalSeconds: 86400 };
+  if (data.Onboarding) data.Onboarding.DisableAdsUntilLevel = 2000000000;
+  return data;
+}
+
 function getSharedData() {
   try {
     const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'shared.json'), 'utf8'));
     PassUtils.prepareShared(data);
     if (OWN_URL) data.BackendUrl = OWN_URL;
-    return data;
+    return applyShadowTweaks(data);
   } catch (e) {
     return SharedData;
   }
@@ -29,6 +43,7 @@ const SharedData = require("./shared.json");
 const PassUtils = require('./BattlePassUtils');
 PassUtils.prepareShared(SharedData);
 if (OWN_URL) SharedData.BackendUrl = OWN_URL;
+applyShadowTweaks(SharedData);
 
 async function unlockAllCosmetics(user) {
   if (String(process.env.UNLOCK_ALL).toLowerCase() === "false") return user;
@@ -41,6 +56,17 @@ async function unlockAllCosmetics(user) {
       footsteps: ids(SharedData.Footsteps_v2, "ID")
     };
     const updates = {};
+    if (String(process.env.DISABLE_ADS).toLowerCase() !== "false" && Array.isArray(user.balances)) {
+      let changed = false;
+      const balances = user.balances.map(b => {
+        if (b && (b.name === "remove_ads" || b.name === "remove_interstitial_ads") && !(b.amount >= 1)) {
+          changed = true;
+          return { ...b, amount: 1 };
+        }
+        return b;
+      });
+      if (changed) updates.balances = balances;
+    }
     for (const [field, list] of Object.entries(want)) {
       const have = new Set(Array.isArray(user[field]) ? user[field] : []);
       const missing = list.filter(id => !have.has(id));
@@ -184,7 +210,7 @@ class Database {
           minVersion: "0.56",
           startTime: new Date("2025-07-24T10:00:00Z"),
           endTime: new Date("2025-08-07T10:00:00Z"),
-          nameKey: "Ranked 1x1",
+          nameKey: "Shadow 1x1",
           descriptionKey: "RANKED_TOURNAMENT_DESC",
           listItemBackgroundImage: "Ranked_Background_Image_Tournaments_Card",
           detailsPanelBackgroundImage: "Ranked_Background_Image_Tournaments",
@@ -358,7 +384,7 @@ class UserModel {
   static async create(ip, deviceId, platformData = {}) {
   const now = new Date();
   const userId = Math.floor(Math.random() * 2000000000) + 1000;
-  const username = 'StumblRanked#<sup>' + (userId % 1000);
+  const username = 'StumbleShadow<sup><color=#9E9E9E>' + (1000 + (userId % 9000)) + '</color></sup>';
   
   let ipCountry = 'US';
   let ipRegion = 'NA';
@@ -413,7 +439,7 @@ class UserModel {
     premiumPassRewards: [],
     balances: [
       { name: "coins", amount: 101, secondsSince: 0, secondsPerUnit: 0, maxAmount: 0, lastGiven: now },
-      { name: "remove_ads", amount: 0, secondsSince: 0, secondsPerUnit: 0, maxAmount: 2, lastGiven: now },
+      { name: "remove_ads", amount: 1, secondsSince: 0, secondsPerUnit: 0, maxAmount: 2, lastGiven: now },
       { name: "video", amount: 50, secondsSince: 0, secondsPerUnit: 0, maxAmount: 5000, lastGiven: now },
       { name: "gems", amount: 20000, secondsSince: 0, secondsPerUnit: 0, maxAmount: 0, lastGiven: now },
       { name: "video_gems", amount: 10, secondsSince: 0, secondsPerUnit: 5400, maxAmount: 10, lastGiven: now },
@@ -426,7 +452,7 @@ class UserModel {
       { name: "dust", amount: 5000, secondsSince: 0, secondsPerUnit: 0, maxAmount: 0, lastGiven: now },
       { name: "default_free_spins", amount: 1, secondsSince: 0, secondsPerUnit: 0, maxAmount: 1, lastGiven: new Date(Date.now() - 86400000) },
       { name: "default_free_ad_spins", amount: 16, secondsSince: 0, secondsPerUnit: 0, maxAmount: 16, lastGiven: new Date(Date.now() - 86400000) },
-      { name: "remove_interstitial_ads", amount: 0, secondsSince: 0, secondsPerUnit: 0, maxAmount: 2, lastGiven: now },
+      { name: "remove_interstitial_ads", amount: 1, secondsSince: 0, secondsPerUnit: 0, maxAmount: 2, lastGiven: now },
       { name: "end_of_match", amount: 0, secondsSince: 0, secondsPerUnit: 0, maxAmount: 1, lastGiven: now },
       { name: "end_of_match_event", amount: 0, secondsSince: 0, secondsPerUnit: 0, maxAmount: 1, lastGiven: now },
       { name: "tournament_ticket_rare", amount: 0, secondsSince: 0, secondsPerUnit: 0, maxAmount: 0, lastGiven: now },
@@ -901,10 +927,8 @@ const featureFlags = [
         'DeltaSharedConfig',
         'DiscoverabilityEvents',
         'DynamicContainer',
-        'EndOfMatchRewardedVideo',
         'Events',
         'FriendsList',
-        'GameplayAds',
         'GamePlayInGameNotifications',
         'GlobalLTCMetaEvent',
         'GraphicsQualitySettings',
@@ -1755,7 +1779,6 @@ class EconomyController {
         'age-request',
         'Consensus',
         'CustomParty',
-        'EndOfMatchRewardedVideo',
         'GamePlayInGameNotifications',
         'HelpshiftConversation',
         'LocalNotifications',
@@ -1965,7 +1988,6 @@ class EconomyController {
         'age-request',
         'Consensus',
         'CustomParty',
-        'EndOfMatchRewardedVideo',
         'GamePlayInGameNotifications',
         'HelpshiftConversation',
         'LocalNotifications',
@@ -2465,7 +2487,6 @@ class EconomyController {
         'age-request',
         'Consensus',
         'CustomParty',
-        'EndOfMatchRewardedVideo',
         'GamePlayInGameNotifications',
         'HelpshiftConversation',
         'LocalNotifications',
@@ -3019,8 +3040,8 @@ class TournamentXController {
       minVersion: "0.56",
       startTime: new Date(),
       endTime: new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000),
-      nameKey: "Ranked BDL 1v1 Duels",
-      descriptionKey: "(.gg/stumbleranked) - Compete in free-for-all matches, be the last one standing to win!",
+      nameKey: "Shadow BDL 1v1 Duels",
+      descriptionKey: "(.gg/2Gb5YQrSDJ) - Compete in free-for-all matches, be the last one standing to win!",
       listItemBackgroundImage: "STPBlockDash_Background_Image_Tournaments_Card",
       detailsPanelBackgroundImage: "STPBlockDash_Background_Image_Tournaments",
 prizeBannerColour: "#4FC3FF",
@@ -3086,7 +3107,7 @@ colourData: {
       minVersion: "0.56",
       startTime: new Date(),
       endTime: new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000),
-      nameKey: "Ranked BD 1v1 Duels",
+      nameKey: "Shadow BD 1v1 Duels",
       descriptionKey: "(.gg/stumbledranked) - Fast 1v1 duels. Pure skill. Only victory.",
       listItemBackgroundImage: "Punchapalooza_Background_Image_Tournaments_Card",
       detailsPanelBackgroundImage: "Punchapalooza_Background_Image_Tournaments",
@@ -3161,7 +3182,7 @@ colourData: {
       minVersion: "0.56",
       startTime: new Date(),
       endTime: new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000),
-      nameKey: "Ranked RH 1v1 Duels",
+      nameKey: "Shadow RH 1v1 Duels",
       descriptionKey: "(.gg/stumbledranked) - Win, Farps and be the best",
       listItemBackgroundImage: "IceSki_Background_Image_Tournaments_Card",
       detailsPanelBackgroundImage: "IceSki_Background_Image_Tournaments",
