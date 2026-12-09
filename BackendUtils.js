@@ -27,12 +27,55 @@ function applyShadowTweaks(data) {
   return data;
 }
 
+// "Super Power Jump": Kopie des Power-Jump-Emotes mit doppelter Sprungkraft.
+// SUPER_POWER_JUMP_MODE: "copy" (Standard, Original bleibt) | "replace" (Original wird umgebaut) | "off"
+function applySuperPowerJump(data) {
+  if (!data) return data;
+  let mode = String(process.env.SUPER_POWER_JUMP_MODE || "").toLowerCase();
+  if (!mode) mode = String(process.env.SUPER_POWER_JUMP).toLowerCase() === "false" ? "off" : "copy";
+  if (mode === "off") return data;
+  const dbl = (v) => {
+    if (typeof v.Value === "number") v.Value = Math.round(v.Value * 2 * 100) / 100;
+    if (typeof v.ValueAsInt === "number") v.ValueAsInt = Math.round(v.ValueAsInt * 2);
+  };
+  const boost = (a) => {
+    for (const v of a.Variables || []) if (v.Id === "JUMP") dbl(v);
+    for (const up of a.ScalingUpgrades || []) if (up.Id === "JUMP") for (const t of up.Tiers || []) dbl(t);
+  };
+  const actions = data.ActionEmotes && Array.isArray(data.ActionEmotes.ActionEmotes) ? data.ActionEmotes.ActionEmotes : null;
+  const emotes = Array.isArray(data.Emotes_v2) ? data.Emotes_v2 : null;
+  if (!actions || !emotes) return data;
+  const NEW_EMOTE_ID = "Emote9347_SuperPowerJump", NEW_ACTION_ID = "AE9017_SuperPowerJump", NEW_INTERNAL = 9347;
+  const origAction = actions.find(a => a.Id === "AE017_PowerJump");
+  const origEmote = emotes.find(e => e.ID === "Emote347_PowerJump");
+
+  if (mode === "replace") {
+    if (origAction && !origAction.__spj) { origAction.__spj = true; origAction.FriendlyName = "Super Power Jump"; boost(origAction); }
+    if (origEmote) origEmote.FriendlyName = "Super Power Jump";
+    return data;
+  }
+  // mode === "copy"
+  if (origEmote && !emotes.some(e => e.ID === NEW_EMOTE_ID)) {
+    const c = JSON.parse(JSON.stringify(origEmote));
+    c.ID = NEW_EMOTE_ID; c.InternalID = NEW_INTERNAL; c.FriendlyName = "Super Power Jump";
+    emotes.push(c);
+  }
+  if (origAction && !actions.some(a => a.Id === NEW_ACTION_ID)) {
+    const c = JSON.parse(JSON.stringify(origAction));
+    c.Id = NEW_ACTION_ID; c.InternalId = NEW_INTERNAL; c.FriendlyName = "Super Power Jump";
+    c.OldSocialEmoteId = NEW_EMOTE_ID;
+    boost(c);
+    actions.push(c);
+  }
+  return data;
+}
+
 function getSharedData() {
   try {
     const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'shared.json'), 'utf8'));
     PassUtils.prepareShared(data);
     if (OWN_URL) data.BackendUrl = OWN_URL;
-    return applyShadowTweaks(data);
+    return applySuperPowerJump(applyShadowTweaks(data));
   } catch (e) {
     return SharedData;
   }
@@ -44,6 +87,7 @@ const PassUtils = require('./BattlePassUtils');
 PassUtils.prepareShared(SharedData);
 if (OWN_URL) SharedData.BackendUrl = OWN_URL;
 applyShadowTweaks(SharedData);
+applySuperPowerJump(SharedData);
 
 async function unlockAllCosmetics(user) {
   if (String(process.env.UNLOCK_ALL).toLowerCase() === "false") return user;
@@ -53,7 +97,8 @@ async function unlockAllCosmetics(user) {
       skins: ids(SharedData.Skins_v4, "SkinID"),
       emotes: ids(SharedData.Emotes_v2, "ID"),
       animations: ids(SharedData.Animations_v2, "ID"),
-      footsteps: ids(SharedData.Footsteps_v2, "ID")
+      footsteps: ids(SharedData.Footsteps_v2, "ID"),
+      actionEmotes: ids(SharedData.ActionEmotes && SharedData.ActionEmotes.ActionEmotes, "Id")
     };
     const updates = {};
     if (typeof user.username === "string" && /^StumblRanked#/.test(user.username)) {
