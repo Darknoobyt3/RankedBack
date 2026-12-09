@@ -28,11 +28,11 @@ function applyShadowTweaks(data) {
 }
 
 // "Super Power Jump": Kopie des Power-Jump-Emotes mit doppelter Sprungkraft.
-// SUPER_POWER_JUMP_MODE: "copy" (Standard, Original bleibt) | "replace" (Original wird umgebaut) | "off"
+// SUPER_POWER_JUMP_MODE: "replace" (Standard, Original wird umgebaut) | "copy" (Kopie, braucht eigene Spieldateien) | "off"
 function applySuperPowerJump(data) {
   if (!data) return data;
   let mode = String(process.env.SUPER_POWER_JUMP_MODE || "").toLowerCase();
-  if (!mode) mode = String(process.env.SUPER_POWER_JUMP).toLowerCase() === "false" ? "off" : "copy";
+  if (!mode) mode = String(process.env.SUPER_POWER_JUMP).toLowerCase() === "false" ? "off" : "replace";
   if (mode === "off") return data;
   const dbl = (v) => {
     if (typeof v.Value === "number") v.Value = Math.round(v.Value * 2 * 100) / 100;
