@@ -180,3 +180,12 @@ app.listen(PORT, () => {
   );
   Console.log("Server", `Listening on port ${PORT}`);
 });
+
+// Discord-Bot im selben Dienst starten (Render-Variablen: RUN_BOT=true und DISCORD_TOKEN)
+if (String(process.env.RUN_BOT).toLowerCase() === "true" && process.env.DISCORD_TOKEN) {
+  try {
+    require("./bot.js");
+  } catch (e) {
+    console.error("Discord-Bot konnte nicht starten:", e);
+  }
+}

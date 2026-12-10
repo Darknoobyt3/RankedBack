@@ -832,6 +832,9 @@ client.on('interactionCreate', async (interaction) => {
     }
 });
 
+// Discord-Verknuepfung + Namenswechsel (linkSystem.js)
+try { require('./linkSystem').init(client, () => usersCollection); } catch (e) { console.error('linkSystem konnte nicht geladen werden:', e); }
+
 // Log in the bot
 if (!process.env.DISCORD_TOKEN) {
     console.error("🔴 DISCORD_TOKEN is missing!");
