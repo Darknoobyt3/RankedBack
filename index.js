@@ -181,11 +181,20 @@ app.listen(PORT, () => {
   Console.log("Server", `Listening on port ${PORT}`);
 });
 
-// Discord-Bot im selben Dienst starten (Render-Variablen: RUN_BOT=true und DISCORD_TOKEN)
-if (String(process.env.RUN_BOT).toLowerCase() === "true" && process.env.DISCORD_TOKEN) {
+// Discord-Bot im selben Render-Dienst starten.
+// DISCORD_TOKEN ist erforderlich. RUN_BOT kann optional auf "false" gesetzt werden,
+// um den Bot bewusst auszuschalten.
+const runBot = String(process.env.RUN_BOT ?? "true").trim().toLowerCase();
+if (runBot === "false") {
+  console.log("[Discord] Bot-Start durch RUN_BOT=false deaktiviert.");
+} else if (!process.env.DISCORD_TOKEN) {
+  console.error("[Discord] DISCORD_TOKEN fehlt. Bot wird nicht gestartet.");
+} else {
+  console.log("[Discord] Lade bot.js ...");
   try {
     require("./bot.js");
+    console.log("[Discord] bot.js wurde geladen.");
   } catch (e) {
-    console.error("Discord-Bot konnte nicht starten:", e);
+    console.error("[Discord] Fehler beim Laden von bot.js:", e);
   }
 }

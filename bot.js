@@ -213,7 +213,12 @@ const commands = [
 ];
 
 // 2. Bot Online & Register Commands
-client.once('clientReady', async (c) => {
+let readyHandlerStarted = false;
+
+async function handleBotReady(c) {
+    if (readyHandlerStarted) return;
+    readyHandlerStarted = true;
+
     console.log(`🤖 Bot is online! Logged in as ${c.user.tag}`);
     await connectDB();
 
@@ -244,7 +249,11 @@ client.once('clientReady', async (c) => {
     } catch (error) {
         console.error('🔴 Error registering commands:', error);
     }
-});
+}
+
+// Support both discord.js ready event names (v14 and newer versions).
+client.once('ready', handleBotReady);
+client.once('clientReady', handleBotReady);
 
 // 3. Listen for and Execute Slash Commands
 client.on('interactionCreate', async (interaction) => {
@@ -835,9 +844,20 @@ client.on('interactionCreate', async (interaction) => {
 // Discord-Verknuepfung + Namenswechsel (linkSystem.js)
 try { require('./linkSystem').init(client, () => usersCollection); } catch (e) { console.error('linkSystem konnte nicht geladen werden:', e); }
 
-// Log in the bot
+// Log in the bot and print authentication/network errors in Render logs.
+client.on('error', (error) => {
+    console.error("[Discord] Client error:", error);
+});
+
+client.on('shardError', (error) => {
+    console.error("[Discord] Gateway shard error:", error);
+});
+
 if (!process.env.DISCORD_TOKEN) {
-    console.error("🔴 DISCORD_TOKEN is missing!");
+    console.error("[Discord] DISCORD_TOKEN fehlt! Bot kann sich nicht anmelden.");
 } else {
-    client.login(process.env.DISCORD_TOKEN);
+    console.log("[Discord] Versuche, den Bot bei Discord anzumelden ...");
+    client.login(process.env.DISCORD_TOKEN).catch((error) => {
+        console.error("[Discord] Login fehlgeschlagen:", error);
+    });
 }
