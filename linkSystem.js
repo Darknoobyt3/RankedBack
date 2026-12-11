@@ -7,9 +7,10 @@
 //                          -> Spieler wechselt ingame den Skin -> Button "Confirm" -> verknuepft
 //  2) Kanal "Name change": Button "Change name" -> Fenster mit altem + neuem Namen -> Name wird geaendert
 //
-// Umgebungsvariablen (kite.onl):
+// Umgebungsvariablen (Render):
 //   DISCORD_TOKEN, mongoUri               (hast du schon)
-//   LINK_CHANNEL_ID, NAMECHANGE_CHANNEL_ID  (Kanal-IDs; der Bot postet die Buttons dort selbst)
+//   LINK_CHANNEL_ID, NAMECHANGE_CHANNEL_ID  (optional: Kanal-IDs; der Bot postet die Buttons dort selbst)
+//   oder als Admin im gewuenschten Kanal:  /setup-link  und  /setup-namechange
 //   NAME_COOLDOWN_MINUTES (optional, Standard 60)
 
 const {
@@ -193,18 +194,15 @@ function init(client, getUsers) {
   client.once('clientReady', start);
   client.once('ready', start);
 
-  // Admin-Kurzbefehle: !setup-link / !setup-namechange (nur mit "Server verwalten")
-  client.on('messageCreate', async (m) => {
-    if (m.author.bot || !m.guild) return;
-    const cmd = m.content.trim().toLowerCase();
-    if (cmd !== '!setup-link' && cmd !== '!setup-namechange') return;
-    if (!m.member.permissions.has(PermissionsBitField.Flags.ManageGuild)) return;
-    await m.channel.send(cmd === '!setup-link' ? linkPanel() : namePanel()).catch(() => {});
-    m.delete().catch(() => {});
-  });
-
   client.on('interactionCreate', async (i) => {
     try {
+      if (i.isChatInputCommand() && (i.commandName === 'setup-link' || i.commandName === 'setup-namechange')) {
+        if (!i.inGuild() || !i.memberPermissions || !i.memberPermissions.has(PermissionsBitField.Flags.ManageGuild)) {
+          return reply(i, '❌ You need the **Manage Server** permission.');
+        }
+        await i.channel.send(i.commandName === 'setup-link' ? linkPanel() : namePanel());
+        return reply(i, '✅ Posted.');
+      }
       const users = getUsers();
       if (!users) { if (i.isRepliable && (i.isButton() || i.isModalSubmit())) return reply(i, '⏳ Database is not ready yet, try again in a moment.'); return; }
       if (i.isButton()) {
@@ -222,4 +220,10 @@ function init(client, getUsers) {
   });
 }
 
-module.exports = { init, normalize, nameRegex, stripTags };
+// Slash-Befehle (werden von bot.js zusammen mit den anderen registriert)
+const commands = [
+  { name: 'setup-link', description: 'Post the "Link account" button in this channel (admin)', default_member_permissions: '32', dm_permission: false },
+  { name: 'setup-namechange', description: 'Post the "Change name" button in this channel (admin)', default_member_permissions: '32', dm_permission: false },
+];
+
+module.exports = { init, commands, normalize, nameRegex, stripTags };

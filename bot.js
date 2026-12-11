@@ -5,9 +5,7 @@ require('dotenv').config();
 // Initialize Discord Bot
 const client = new Client({
     intents: [
-        GatewayIntentBits.Guilds,
-        GatewayIntentBits.GuildMessages,
-        GatewayIntentBits.MessageContent
+        GatewayIntentBits.Guilds
     ]
 });
 
@@ -211,14 +209,10 @@ const commands = [
         ]
     }
 ];
+try { commands.push(...require('./linkSystem').commands); } catch (e) { console.error('linkSystem-Befehle fehlen:', e.message); }
 
 // 2. Bot Online & Register Commands
-let readyHandlerStarted = false;
-
-async function handleBotReady(c) {
-    if (readyHandlerStarted) return;
-    readyHandlerStarted = true;
-
+client.once('clientReady', async (c) => {
     console.log(`🤖 Bot is online! Logged in as ${c.user.tag}`);
     await connectDB();
 
@@ -249,11 +243,7 @@ async function handleBotReady(c) {
     } catch (error) {
         console.error('🔴 Error registering commands:', error);
     }
-}
-
-// Support both discord.js ready event names (v14 and newer versions).
-client.once('ready', handleBotReady);
-client.once('clientReady', handleBotReady);
+});
 
 // 3. Listen for and Execute Slash Commands
 client.on('interactionCreate', async (interaction) => {
@@ -844,20 +834,11 @@ client.on('interactionCreate', async (interaction) => {
 // Discord-Verknuepfung + Namenswechsel (linkSystem.js)
 try { require('./linkSystem').init(client, () => usersCollection); } catch (e) { console.error('linkSystem konnte nicht geladen werden:', e); }
 
-// Log in the bot and print authentication/network errors in Render logs.
-client.on('error', (error) => {
-    console.error("[Discord] Client error:", error);
-});
-
-client.on('shardError', (error) => {
-    console.error("[Discord] Gateway shard error:", error);
-});
-
+// Log in the bot
 if (!process.env.DISCORD_TOKEN) {
-    console.error("[Discord] DISCORD_TOKEN fehlt! Bot kann sich nicht anmelden.");
+    console.error("🔴 DISCORD_TOKEN is missing!");
 } else {
-    console.log("[Discord] Versuche, den Bot bei Discord anzumelden ...");
-    client.login(process.env.DISCORD_TOKEN).catch((error) => {
-        console.error("[Discord] Login fehlgeschlagen:", error);
-    });
+    client.login(process.env.DISCORD_TOKEN)
+        .then(() => console.log('🔑 Discord-Login erfolgreich'))
+        .catch((err) => console.error('🔴 Discord-Login fehlgeschlagen:', err && err.message ? err.message : err));
 }
