@@ -209,7 +209,11 @@ const commands = [
         ]
     }
 ];
-try { commands.push(...require('./linkSystem').commands); } catch (e) { console.error('linkSystem-Befehle fehlen:', e.message); }
+try {
+    const ls = require('./linkSystem');
+    if (!Array.isArray(ls.commands)) throw new Error('linkSystem.js ist eine alte Version (ohne /setup-Befehle) - bitte neu hochladen');
+    commands.push(...ls.commands);
+} catch (e) { console.error('🔴 linkSystem-Befehle fehlen:', e.message); }
 
 // 2. Bot Online & Register Commands
 client.once('clientReady', async (c) => {
@@ -239,7 +243,7 @@ client.once('clientReady', async (c) => {
         console.log('⏳ Registering slash (/) commands...');
         const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
         await rest.put(Routes.applicationCommands(c.user.id), { body: commands });
-        console.log('✅ Successfully registered slash (/) commands!');
+        console.log('✅ Successfully registered slash (/) commands: ' + commands.map(c => '/' + c.name).join(' '));
     } catch (error) {
         console.error('🔴 Error registering commands:', error);
     }

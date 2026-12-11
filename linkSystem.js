@@ -189,7 +189,7 @@ function init(client, getUsers) {
     if (started) return; started = true;
     await ensurePanel(client, process.env.LINK_CHANNEL_ID, ID.linkStart, linkPanel);
     await ensurePanel(client, process.env.NAMECHANGE_CHANNEL_ID, ID.nameStart, namePanel);
-    console.log('✅ linkSystem bereit');
+    console.log('✅ linkSystem v2 bereit (Befehle: /setup-link, /setup-namechange)');
   };
   client.once('clientReady', start);
   client.once('ready', start);
