@@ -63,7 +63,7 @@ function grant(user, rewards, shared) {
     for (let i = 0; i < amount; i++) {
       if (item === 'random' && type === 'SKIN') {
         const candidates = (shared.Skins_v4 || []).map(s => s.SkinID).filter(id => id && !user.skins.includes(id));
-        if (!candidates.length) throw new Error('No available skin reward');
+        if (!candidates.length) { item = 'random'; continue; }   // alle Skins schon freigeschaltet -> nichts zu vergeben
         item = candidates[Math.floor(Math.random() * candidates.length)];
       }
       if (!user[field].includes(item)) user[field].push(item);
