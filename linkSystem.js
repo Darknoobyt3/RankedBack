@@ -70,7 +70,12 @@ function challengeSkins() {
   return picks.length ? picks : [{ id: 'SKIN1', name: 'Mr. Stumble' }];
 }
 
-const equippedSkin = (u) => (u.equippedCosmetics && u.equippedCosmetics.skin) || (u.userProfile && u.userProfile.skin) || null;
+// Das Backend speichert den getragenen Skin je nach Anfrage an verschiedenen Stellen
+const equippedSkins = (u) => [
+  u.equippedCosmetics && u.equippedCosmetics.skin,
+  u.equippedCosmetics && u.equippedCosmetics.Skin,
+  u.userProfile && u.userProfile.skin,
+].filter(Boolean);
 const shownName = (u) => stripTags(u.username);
 
 function row(...buttons) { return new ActionRowBuilder().addComponents(...buttons); }
@@ -121,7 +126,8 @@ async function onLinkModal(i, users) {
   const taken = await users.findOne({ discordId: i.user.id });
   if (taken) return reply(i, `❌ Your Discord account is already linked to **${shownName(taken)}**.`);
 
-  const options = challengeSkins().filter((s) => s.id !== equippedSkin(user));
+  const worn = equippedSkins(user);
+  const options = challengeSkins().filter((s) => !worn.includes(s.id));
   const skin = options[Math.floor(Math.random() * options.length)] || challengeSkins()[0];
   pending.set(i.user.id, { stumbleId: user.stumbleId, skinId: skin.id, skinName: skin.name, expires: Date.now() + PENDING_MS });
 
@@ -138,7 +144,10 @@ async function onLinkConfirm(i, users) {
   if (!p || p.expires < Date.now()) { pending.delete(i.user.id); return reply(i, '⌛ Verification expired. Press **Link account** again.'); }
   const user = await users.findOne({ stumbleId: p.stumbleId });
   if (!user) return reply(i, '❌ Account not found anymore.');
-  if (equippedSkin(user) !== p.skinId) return reply(i, `❌ You are not wearing **${p.skinName}** yet. Equip it in the game and press Confirm again.`);
+  const wornNow = equippedSkins(user);
+  if (!wornNow.includes(p.skinId)) {
+    return reply(i, `❌ You are not wearing **${p.skinName}** yet.\nEquip it in **Customize**, go back to the lobby, wait a few seconds and press Confirm again.\n(Server currently sees: ${wornNow.length ? [...new Set(wornNow)].join(', ') : 'nothing'})`);
+  }
   if (user.discordId && user.discordId !== i.user.id) return reply(i, '❌ This account is already linked to another Discord user.');
   await users.updateOne({ _id: user._id }, { $set: { discordId: i.user.id, discordLinkedAt: new Date() } });
   pending.delete(i.user.id);

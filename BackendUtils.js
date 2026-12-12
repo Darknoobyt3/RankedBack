@@ -1211,7 +1211,8 @@ const featureFlags = [
             }
         };
 
-        if (Category === 'Skin') {
+        if (String(Category).toLowerCase() === 'skin') {
+            updates.equippedCosmetics.skin = ItemId;      // einheitliches Feld (wird u.a. fuer SelectedSkin und den Discord-Bot gelesen)
             updates['userProfile.skin'] = ItemId;
         }
 
