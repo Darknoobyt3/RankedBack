@@ -35,6 +35,14 @@ const PORT = process.env.PORT || 8080;
 app.use(express.json());
 app.use(authenticate);
 
+// Diagnose: zeigt, welche Anfragen das Spiel beim Ausruesten von Skins & Co. schickt
+app.use((req, res, next) => {
+  if (/cosmetic|equip|skin|loadout|avatar|profile/i.test(req.path)) {
+    console.log("[Req]", req.method, req.path, JSON.stringify(req.body || {}).slice(0, 300));
+  }
+  next();
+});
+
 app.all("/photon/auth", VerifyPhoton);
 app.get("/onlinecheck", OnlineCheck);
 
@@ -169,6 +177,12 @@ app.get('/economy/luckyspin', (req, res) =>
 app.post('/round/customroundfinish/:country/:gameId/:userId', RoundController.finishCustomRound);
 app.post('//round/customroundfinish/:country/:gameId/:userId', RoundController.finishCustomRound);
 
+const seen404 = new Set();
+app.use((req, res, next) => {
+  const key = req.method + " " + req.path;
+  if (!seen404.has(key)) { seen404.add(key); console.log("[404] nicht vorhanden:", key, JSON.stringify(req.body || {}).slice(0, 200)); }
+  res.status(404).send("Not found");
+});
 app.use(errorControll);
 
 app.listen(PORT, () => {

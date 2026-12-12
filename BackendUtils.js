@@ -1198,7 +1198,9 @@ const featureFlags = [
   static async setEquippedCosmetic(req, res) {
     try {
         const { user } = req;
-        const { Category, ItemId } = req.body;
+        const body = req.body || {};
+        const Category = body.Category || body.category || body.CosmeticType || body.cosmeticType || body.Type || body.type;
+        const ItemId = body.ItemId || body.itemId || body.CosmeticId || body.cosmeticId || body.Id || body.id;
 
         if (!Category || !ItemId) {
             return res.status(400).json({ message: 'falta algo' });
@@ -1252,11 +1254,13 @@ const featureFlags = [
   static async updateCosmetics(req, res) {
     try {
       const { user } = req;
-      const { 
-        skin, color, animation, footsteps, 
+      // Feldnamen tolerant lesen (Skin / skin, Emote1 / emote1, ...)
+      const body = Object.fromEntries(Object.entries(req.body || {}).map(([k, v]) => [k.charAt(0).toLowerCase() + k.slice(1), v]));
+      const {
+        skin, color, animation, footsteps,
         emote1, emote2, emote3, emote4,
-        actionEmote1, actionEmote2, actionEmote3, actionEmote4 
-      } = req.body;
+        actionEmote1, actionEmote2, actionEmote3, actionEmote4
+      } = body;
 
       const updates = {
         equippedCosmetics: {
