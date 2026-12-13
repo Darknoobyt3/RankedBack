@@ -70,12 +70,39 @@ function applySuperPowerJump(data) {
   return data;
 }
 
+// Shadow Pass (Oster-Season, Test): nur Gems + Muenzen, ein paar Emotes, am Ende ein legendaerer Oster-Skin.
+// Zufalls-Belohnungen ("random") gibt es nicht mehr, sie werden im Spiel nur als "REWARD" angezeigt.
+function applyEasterPassTest(data) {
+  if (!data || String(process.env.EASTER_PASS_TEST).toLowerCase() === "false") return data;
+  const cur = (type, amount) => [{ Amount: amount, Type: "CURRENCY", RewardType: "CURRENCY", TypeInfo: type }];
+  const item = (type, id) => [{ Amount: 1, Type: type, RewardType: type, TypeInfo: id }];
+  const easterSkin = process.env.EASTER_PASS_SKIN || "SKIN936";      // Chocolate Bunny (legendaer)
+  const free = {
+    5: item("EMOTE", "emote_cool"), 15: item("EMOTE", "emote_thumb"), 25: item("EMOTE", "emote_hug"), 30: cur("gems", 500),
+  };
+  const prem = {
+    10: item("EMOTE", "emote_crown"), 20: item("EMOTE", "emote_skull"), 30: item("SKIN", easterSkin),
+  };
+  const build = (tiers) => {
+    if (!Array.isArray(tiers)) return;
+    tiers.forEach((t, idx) => {
+      const n = idx + 1;
+      t.FreeReward = free[n] || (n % 2 ? cur("coins", 100 * n) : cur("gems", 10 + 2 * n));
+      t.PremiumReward = prem[n] || (n % 2 ? cur("gems", 20 + 4 * n) : cur("coins", 200 * n));
+    });
+  };
+  build(data.BattlePass && data.BattlePass.Tiers);
+  const activeId = Number(process.env.BATTLE_PASS_ID || 72);
+  for (const pass of Array.isArray(data.BattlePasses) ? data.BattlePasses : []) if (pass.PassID === activeId) build(pass.Tiers);
+  return data;
+}
+
 function getSharedData() {
   try {
     const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'shared.json'), 'utf8'));
     PassUtils.prepareShared(data);
     if (OWN_URL) data.BackendUrl = OWN_URL;
-    return applySuperPowerJump(applyShadowTweaks(data));
+    return applyEasterPassTest(applySuperPowerJump(applyShadowTweaks(data)));
   } catch (e) {
     return SharedData;
   }
@@ -88,6 +115,7 @@ PassUtils.prepareShared(SharedData);
 if (OWN_URL) SharedData.BackendUrl = OWN_URL;
 applyShadowTweaks(SharedData);
 applySuperPowerJump(SharedData);
+applyEasterPassTest(SharedData);
 
 async function unlockAllCosmetics(user) {
   if (String(process.env.UNLOCK_ALL).toLowerCase() === "false") return user;
