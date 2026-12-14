@@ -35,6 +35,19 @@ const PORT = process.env.PORT || 8080;
 app.use(express.json());
 app.use(authenticate);
 
+// Diagnose: jede Anfrage, auf die der Server mit 404 antwortet, einmal ins Log schreiben
+const seen404Resp = new Set();
+app.use((req, res, next) => {
+  res.on("finish", () => {
+    if (res.statusCode !== 404) return;
+    const key = req.method + " " + req.path;
+    if (seen404Resp.has(key)) return;
+    seen404Resp.add(key);
+    console.log("[404-Antwort]", key, "| Body:", JSON.stringify(req.body || {}).slice(0, 160));
+  });
+  next();
+});
+
 // Diagnose: zeigt, welche Anfragen das Spiel beim Ausruesten von Skins & Co. schickt
 app.use((req, res, next) => {
   if (/cosmetic|equip|skin|loadout|avatar|profile/i.test(req.path)) {
