@@ -190,6 +190,16 @@ app.get('/economy/luckyspin', (req, res) =>
 app.post('/round/customroundfinish/:country/:gameId/:userId', RoundController.finishCustomRound);
 app.post('//round/customroundfinish/:country/:gameId/:userId', RoundController.finishCustomRound);
 
+// ---- Anfragen, die das Spiel schickt und die im Backend gefehlt haben (aus den Render-Logs) ----
+// Skin/Emote/... ausruesten (das Spiel nutzt diese Route; sie war nicht vorhanden -> der Skin wurde nie gespeichert)
+app.post('/user/inventory/selection', UserController.setEquippedCosmetic);
+// Antworten in der Form, die das Spiel erwartet (leer, aber gueltig)
+app.get('/economy/offers/purchasedV2/', (req, res) => res.json({}));
+app.get('/economy/offers/purchasedV2', (req, res) => res.json({}));
+app.get('/rewarded-videos', (req, res) => res.json({ RewardedVideos: [] }));
+app.get('/collection-events/me', (req, res) => res.json({ CollectionEvents: [] }));
+app.get('/rewards/pending', (req, res) => res.json({ PendingRewards: [] }));
+
 const seen404 = new Set();
 app.use((req, res, next) => {
   const key = req.method + " " + req.path;
